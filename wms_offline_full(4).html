@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code Varian WMS Offline</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f3f4f6;color:#222;transition:.3s}
+.dark{background:#0f172a;color:#eee}
+.container{max-width:1200px;margin:auto;padding:20px}
+.card{background:white;border-radius:18px;padding:20px;margin-bottom:20px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.dark .card{background:#1e293b}
+.header{display:flex;justify-content:space-between;align-items:center}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #ccc}
+.item{padding:12px;border-bottom:1px solid #ddd}
+.code{font-weight:bold;color:#0ea5e9}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:20px}
+button{padding:10px;border:none;border-radius:10px;cursor:pointer}
+.calcgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calcgrid button{height:50px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="card header">
+<div>
+<h2>Code Varian WMS</h2>
+<small>Offline Version - By Fey Frankline</small>
+</div>
+<button onclick="toggleDark()">🌙 Mode</button>
+</div>
+
+<div class="grid">
+
+<div>
+<div class="card">
+<input id="search" placeholder="Cari kode / nama produk">
+<p>Total: <span id="jumlah"></span></p>
+<div id="hasil"></div>
+</div>
+</div>
+
+<div>
+<div class="card">
+<h3>Kalkulator</h3>
+<input id="calc" readonly>
+<div class="calcgrid" id="buttons"></div>
+</div>
+
+<script>
+// ==== TAMBAHKAN DATA BARU DI SINI ====
+const databaseProduk=[
+  {k:"010100A05", n:"Aice Ria Ria kacang hijau (Fampack 6pcs) | 1x24"},
+  {k:"020100003", n:"AICE Nanas Stick 65g | 1X50"},
+  {k:"020100004", n:"AICE Chocolate Stick 40g | 1X50"},
+  {k:"020100009", n:"AICE Chocolate Crispy Stick 60g | 1x30"},
+  {k:"020100014", n:"Aice Coffee Crispy 45g | 1x40"},
+  {k:"020100019", n:"Aice Mooochii Vanilla 30g | 1x40"},
+  {k:"020100022", n:"Aice Miki-Miki Double Choco Stick 35ml | 1x60"},
+  {k:"020100048", n:"Aice Sundae Strawberry Cup 100ml | 1x24"},
+  {k:"020100057", n:"Aice Taro Ember 8l | 1x2"},
+  {k:"020100058", n:"Aice Mango Ember 8l | 1x2"},
+  {k:"020100060", n:"Aice Taro Crispy Stick 50ml | 1x40"},
+  {k:"020100061", n:"Aice Alpukat strawberry Sundae 800ml | 1x9"},
+  {k:"020100063", n:"Aice Alpukat Ember 8L | 1x2"},
+  {k:"020100065", n:"Aice Vanilla Chocolate Sundae 800ml | 1x9"},
+  {k:"020100070", n:"Aice Es Jeruk Stick 60g | 1X50"},
+  {k:"020100092", n:"Aice Durian Ember 1.5L | 1x6"},
+  {k:"020100125", n:"Aice Fruizzy Blueberry Yoghurt Stick 70ml | 1x40"},
+  {k:"020100126", n:"Aice Fruizzy Grape Stick 70ml | 1X50"},
+  {k:"020100129", n:"Aice Choco Malt Stick 49ml | 1X50"},
+  {k:"020100132", n:"Aice Miki-Miki Stick 35ml | 1x60"},
+  {k:"020100135", n:"Aice Juju Apple Stick 55ml | 1x40"},
+  {k:"020100136", n:"Aice Moong Bean Stick 70ml | 1x30"},
+  {k:"020100137", n:"Aice Mango Slush Hi-C Stick 65g | 1x30"},
+  {k:"020100153", n:"Aice Histeria Premium 800ml (Familly Size) | 1x6"},
+  {k:"020100166", n:"Aice Sweet Corn Stick 52g (VN) | 1x40"},
+  {k:"020100177", n:"Aice Milk Cereal Crispy Stick 49ml | 1x40"},
+  {k:"020100185", n:"Aice Choco Melt Cone 100ml (IDN) | 1x24"},
+  {k:"020100217", n:"Aice Milk Tea Boba Stick 70ml | 1x30"},
+  {k:"020100232", n:"Aice Strawberry Crispy Stick 90ml VN | 1x40"},
+  {k:"020100233", n:"Aice 3in1 Colors Cup 160ml | 1x27"},
+  {k:"020100234", n:"Aice 3in1 Colors Cup 160ml (1x12) | 1x12"},
+  {k:"020100247", n:"AICE Vanilla 1 4L | 1x4"},
+  {k:"020100248", n:"AICE Chocolate 4L | 1x4"},
+  {k:"020100249", n:"AICE Yoghurt 4L | 1x4"},
+  {k:"020100257", n:"AICE Vanilla 2 4L | 1x4"},
+  {k:"020100258", n:"AICE Strawberry 4L | 1x4"},
+  {k:"020100267", n:"Aice Histeria Peach Stick 70ml | 1x24"},
+  {k:"020100289", n:"Aice Banana Crispy Stick 65ml | 1x30"},
+  {k:"020100311", n:"Aice Classic Choco Cup 85g | 1x16"},
+  {k:"020100314", n:"AICE Durian 4L | 1x4"},
+  {k:"020100709", n:"Aice 2 Colors Chocolate Stick 50ml | 1x40"},
+  {k:"020100714", n:"Aice Mooochii Vanilla 30g (Familly Pack 1x36) | 1x36"},
+  {k:"020100715", n:"Aice Mooochii Durian 45ml (Familly Pack 1x36) | 1x36"},
+  {k:"020100848", n:"Aice Strawberry Crispy Stick New 90ml | 1x40"},
+  {k:"020100870", n:"Aice Chocolate Almond Stick 90ml | 1x30"},
+  {k:"020100871", n:"Aice Strawberry Cone 100ml (PH-VN) (1x24) | 1x24"},
+  {k:"020100872", n:"Aice Choco Melt Cone 100ml PH-VN 1x24 | 1x24"},
+  {k:"020100893", n:"Aice Histeria Stick 70ml | 1x24"},
+  {k:"020100896", n:"Aice Berry Choco Max Cone 100ml | 1x24"},
+  {k:"020100903", n:"Aice Sweet Corn Stick NEW 52g | 1x40"},
+  {k:"020100912", n:"Aice Bingo Cookies Cone 100ml | 1x24"},
+  {k:"020100914", n:"Aice Choco Meets Oats 25pcs | 1x25"},
+  {k:"020100927", n:"Aice Mooochii Klepon 45ml (Familly Pack 1x36) | 1x36"},
+  {k:"020100A00", n:"Aice Classic Choco Almond 90ml | 1x30"},
+  {k:"020100A01", n:"Aice Mooochii Peach 45ml | 1x40"},
+  {k:"020100A02", n:"Aice Mooochii Banana 45ml | 1x40"},
+  {k:"020100A47", n:"Kaluli Lightyummy Zero Sucrose Yoghurt Cup | 1x12"},
+  {k:"020100A49", n:"Kaluli CheersCheese GreekCheese Strawberry Cup | 1x12"},
+  {k:"020100A51", n:"Kaluli Nutalk Pecan | 1x40"},
+  {k:"020100A59", n:"Aice Mooochii Banana 45ml (EO) | 1x40"},
+  {k:"020100A60", n:"Aice Crispy Balls Stick 65ml | 1x30"},
+  {k:"020100A67", n:"Aice Go Yogu Stick 70ml | 1x40"},
+  {k:"020100A74", n:"halocoko SukoCo Kopi | 1x60"},
+  {k:"020100A75", n:"halocoko KakaKres Cokelat | 1x40"},
+  {k:"020100A76", n:"halocoko Piscok Krispi | 1x40"},
+  {k:"020100A77", n:"halocoko SuTaCo Taro | 1x60"},
+  {k:"020100A78", n:"halocoko SuMiCo Milo | 1x60"},
+  {k:"020100A80", n:"halocoko TigerChoco | 1x40"},
+  {k:"020100A81", n:"halocoko Fantasy Caramel Malt | 1x40"},
+  {k:"020100A82", n:"halocoko Fantasy Almond | 1x40"},
+  {k:"020100A83", n:"halocoko HaloChoco | 1x40"},
+  {k:"020100A84", n:"halocoko JoyCup Cokelat | 1x24"},
+  {k:"020100A85", n:"halocoko KastilEs Gula Kelapa | 1x50"},
+  {k:"020100A86", n:"halocoko KastilEs Teh | 1x50"},
+  {k:"020100A87", n:"halocoko KastilEs Kopi | 1x50"},
+  {k:"020100A88", n:"halocoko KastilEs Cokelat | 1x50"},
+  {k:"020100A89", n:"halocoko KastilEs Yogurt | 1x50"},
+  {k:"020100A90", n:"halocoko KastilEs Semangka+Nanas | 1x50"},
+  {k:"020100A91", n:"halocoko 143Cup Strawberry | 1x36"},
+  {k:"020100B02", n:"Aice Cookies Choco Max Cone 110ml | 1x24"},
+  {k:"020100B03", n:"Aice Classic Vanilla 350ml | 1x12"},
+  {k:"020100B05", n:"Aice 2in1 Choco almond & Vanilla Pecan 800ml | 1x6"},
+  {k:"020100B07", n:"Aice 2in1 Buko Pandan & Cheese 800ml | 1x6"},
+  {k:"020100B10", n:"Aice Choco Mallow 350ml | 1x12"},
+  {k:"020100B12", n:"Aice Creamy Milk Cookies Chunky Cup 350ml | 1x12"},
+  {k:"020100B15", n:"Aice Sesame Chocolate Crispy 65ml | 1x30"},
+  {k:"020100B27", n:"halocoko  Strawberry Ember 8L | 1x2"},
+  {k:"020100B28", n:"halocoko Cokelat Ember 8L | 1x2"},
+  {k:"020100B29", n:"halocoko Vanilla Ember 8L | 1x2"},
+  {k:"020100B30", n:"halocoko 3in1 Ember 8L | 1x2"},
+  {k:"020100B31", n:"halocoko 3in1 Ember 5L | 1x2"},
+  {k:"020100B34", n:"Aice Moo Moo Yoghurt 55ml (Baru) | 1x60"},
+  {k:"020100B37", n:"Aice Histeria Matcha 70ml | 1x24"},
+  {k:"020100B39", n:"Aice Miki-Miki Double Choco Stick 35ml (FamPack 6pcs) | 1x24"},
+  {k:"020100B41", n:"Aice Crispy Balls 65ml (VN-BQP) | 1x30"},
+  {k:"020100B43", n:"Aice Mooochii Mango 45ml (Ice Cream) | 1x40"},
+  {k:"020100B44", n:"Aice Summer Passion Fruit 45ml (TZ) | 1x60"},
+  {k:"020100B45", n:"Pre-Mix Sauce Vanilla Soft Es Krim 2L | 1x8"},
+  {k:"020100B46", n:"Pre-Mix Sauce Chocolate Soft Es Krim 2L | 1x8"},
+  {k:"020100B58", n:"Aice Chocolate Crispy Stick 60g (MT) | 1x30"},
+  {k:"020100B62", n:"Aice Histeria Stick 70ml (MT) | 1x24"},
+  {k:"020100B65", n:"Aice Strawberry Crispy Stick New 90ml (MT) | 1x40"},
+  {k:"020100B66", n:"Mooochii Banana 45ml (Ice Cream) (MT) | 1x40"},
+  {k:"020100B67", n:"Aice Sweet Corn Stick NEW 52g (MT) | 1x40"},
+  {k:"020100B68", n:"Mooochii Chocolate 45ml (Ice Cream) (MT) | 1x40"},
+  {k:"020100B70", n:"Mooochii Vanilla 30g (Ice Cream) (MT) | 1x40"},
+  {k:"020100B71", n:"Mooochii Mango 45ml (Ice Cream) (MT) | 1x40"},
+  {k:"020100B72", n:"Aice Ria Ria Kacang Hijau 35ml (MT) | 1x40"},
+  {k:"020100B88", n:"Aice Crispy Balls Cookies n Cream 65ml | 1x50"},
+  {k:"020100B93", n:"Aice Miki Miki Yogu Stick 35ml (TZ) | 1x30"},
+  {k:"020100B94", n:"Mooochii Vanilla 30g (Ice Cream) | 1x60"},
+  {k:"020100B95", n:"Mooochii Chocolate 45ml (Ice Cream) | 1x40"},
+  {k:"020100B97", n:"Mooochii Durian 45ml (Ice Cream) | 1x40"},
+  {k:"020100B99", n:"Mooochii Banana 45ml (Ice Cream) | 1x40"},
+  {k:"020100C07", n:"Aice Chocolate Crispy Stick 60g (VN-BQP) | 1x30"},
+  {k:"020100C08", n:"Aice Goyang Lidah Mango 48ml | 1x50"},
+  {k:"020100C11", n:"halocoko 23° Choco Cone (1x42) | 1x42"},
+  {k:"020100C13", n:"Aice Crispy Balls Cookies n Cream 65ml (MT) | 1x30"},
+  {k:"020100C14", n:"Aice Crispy Balls Stick 65ml (Berhadiah) | 1x30"},
+  {k:"020100C15", n:"Aice Crispy Balls Cookies n Cream 65ml (Berhadiah) | 1x30"},
+  {k:"020100C17", n:"Aice Vanilla Berry Cone 40ml | 1x48"},
+  {k:"020100C19", n:"Aice Crispy Balls Cookies n Cream 65ml (VN-BQP) | 1x30"},
+  {k:"020100C20", n:"Aice Crispy Balls Stick 65ml (EP) | 1x30"},
+  {k:"020100C21", n:"Aice Double Chocolate Crispy 65ml | 1x30"},
+  {k:"020100C22", n:"Aice Moo Moo Yoghurt 40ml | 1x60"},
+  {k:"020100C27", n:"halocoko Red Zebra Choco | 1x40"},
+  {k:"020100C28", n:"halocoko KastilEs Melon+Anggur | 1x50"},
+  {k:"020100C30", n:"halocoko Tiramisu Cookies | 1x40"},
+  {k:"020100C31", n:"halocoko HaloCookies | 1x40"},
+  {k:"020100C36", n:"Aice Chocolate Crispy Stick 60g (MT) Berhadiah | 1x30"},
+  {k:"020100C37", n:"Aice Histeria Stick 70ml (MT) Barcode | 1x24"},
+  {k:"020100C38", n:"Aice Histeria Matcha Stick 70ml (MT) Barcode | 1x24"},
+  {k:"020100C39", n:"Aice Histeria Peach Stick (MT) Barcode | 1x24"},
+  {k:"020100C40", n:"halocoko Cokelat Ember 5.3L | 1x2"},
+  {k:"020100C41", n:"halocoko Durian Ember 5.3L | 1x2"},
+  {k:"020100C42", n:"halocoko Vanilla Ember 5.3L | 1x2"},
+  {k:"020100C43", n:"halocoko Stroberi Ember 5.3L | 1x2"},
+  {k:"020100C44", n:"halocoko Yogurt Ember 5.3L | 1x2"},
+  {k:"020100C45", n:"halocoko Tiramisu Ember 5.3L | 1x2"},
+  {k:"020100C46", n:"Aice Chocolate Sundae 100ml (VN) | 1x24"},
+  {k:"020100C47", n:"Aice Sundae Strawberry 100ml (VN) | 1x24"},
+  {k:"020100C48", n:"Aice Chocolate Bites Cup 90ml (MT) | 1x24"},
+  {k:"020100C49", n:"Aice Semangka Stick 65g (VN) | 1x50"},
+  {k:"020100C50", n:"Aice Chocolate Crispy Stick 60g (VN) | 1x30"},
+  {k:"020100C51", n:"Mooochii Chocolate 45ml (Ice Cream) (VN) | 1x40"},
+  {k:"020100C52", n:"Mooochii Vanilla 45ml (Ice Cream) (VN) | 1x40"},
+  {k:"020100C55", n:"Aice Fruzyroll Stick 60ml (VN) | 1x40"},
+  {k:"020100C57", n:"Aice Jeruk Stick 70ml (VN) | 1x50"},
+  {k:"020100C58", n:"Aice Choco Malt Stick 49ml (VN) | 1x50"},
+  {k:"020100C59", n:"Aice Fruizzy Blueberry Yoghurt Stick 70ml (VN) | 1x40"},
+  {k:"020100C61", n:"Aice Taro Crispy Stick 90ml (VN) | 1x40"},
+  {k:"020100C63", n:"Aice Chocolate Stick 40g (VN) | 1x50"},
+  {k:"020100C64", n:"halocoko 23° Choco Cone (1x36) | 1x36"},
+  {k:"020100C65", n:"Kaluli Zero Sucrose Yogurt | 1x12"},
+  {k:"020100C67", n:"Kaluli Zero Luwak | 1x12"},
+  {k:"020100C72", n:"Mooochii Durian 45ml (Ice Cream) (VN) | 1x40"},
+  {k:"020100C80", n:"Aice Yoghurt Crispy 90ml (VN) | 1x40"},
+  {k:"020100C82", n:"Aice Sundae Strawberry Cup 90ml | 1x24"},
+  {k:"020100C84", n:"Aice Chocolate Sundae 90ml | 1x24"},
+  {k:"020100C87", n:"Aice Coconut Crispy Stick (VN) | 1x40"},
+  {k:"020100C90", n:"AICE RIA RIA MUNG BEAN (VN) | 1x60"},
+  {k:"020100C91", n:"AICE RIA RIA CHEESE CRISPY (VN) | 1x60"},
+  {k:"020100C92", n:"AICE RIA RIA CHOCOLATE 40g (Fampeck) (VN) | 1x60"},
+  {k:"020100C93", n:"AICE RIA RIA YOGHURT CRISPY 42g (VN) | 1x60"},
+  {k:"020100C97", n:"Aice Miki Miki Stick 35ml (VN) | 1x60"},
+  {k:"020100D01", n:"Aice Wafer Fish Sandwich Vanilla 90ml (VN) | 1x30"},
+  {k:"020100D03", n:"Aice Wafer Fish Sandwich Mung Bean 90ml (VN) | 1x30"},
+  {k:"020100D06", n:"Aice Vanilla with Cookies Cup 90ml (MT) | 1x24"},
+  {k:"020100D07", n:"Aice Semangka Stick 55ml | 1x50"},
+  {k:"020100D11", n:"Aice Peanut Chocolate Crispy Stick 65ml (VN-BQP) | 1x30"},
+  {k:"020100D14", n:"Aice Berry Choco Max Cone 100ml (BR) | 1x24"},
+  {k:"020100D23", n:"Aice Miki 2 Color Stick 35ml (TZ) | 1x60"},
+  {k:"020100D26", n:"Aice Goal!!! Stick 85ml (BR) | 1x24"},
+  {k:"020100D27", n:"Aice Chocolate Max Cone 100ml (BR) | 1x24"},
+  {k:"020100D84", n:"Mooochii Mango 45ml (Ice Cream) (VN) | 1x40"},
+  {k:"020100002", n:"Aice Semangka Stick 65g"},
+  {k:"020100005", n:"Aice Milk Melon Stick 50g"},
+  {k:"020100034", n:"Aice Sundae Chocolate cup 100ml"},
+  {k:"020100118", n:"Aice Sundae Chocolate cup 100ml | 1x12"},
+  {k:"020100241", n:"Aice Choconado Stick 60ml"},
+  {k:"010200B91", n:"Aice Lemon Sweet Tea 65ml"},
+  {k:"020100C10", n:"Aice Peanut  Chocolate Crispy Stick 65ml (VN)"},
+  {k:"020100132", n:"Aice Miki-Miki Vanila 35ml | 1x60"},
+  {k:"020100D87", n:"Aice Crispy Balls Cookies n Cream 65ml (BERHADIAH-V) | 1x30"},
+  {k:"020100D88", n:"Aice Crispy Balls Cookies n Cream 65ml (BERHADIAH-VII) | 1x30"},
+  {k:"020100D90", n:"Aice Crispy Balls Stick 65ml (BERHADIAH-IV) | 1x30"},
+  {k:"020100D91", n:"Aice Crispy Balls Stick 65ml (BERHADIAH-V) | 1x30"},
+  {k:"020100D94", n:"Aice Strawberry Cone 100ml (VN) | 1x24"},
+  {k:"020100D95", n:"Aice Choco Melt Cone 100ml (VN) | 1x24"},
+  {k:"020100E00", n:"Aice Yoghurt Jelly Stick 49ml | 1x60"},
+  {k:"020100E01", n:"Aice Crispy Balls 65ml (EP-BARCODE) | 1x30"},
+  {k:"020100E02", n:"Aice Crispy Balls Stick 65ml (MT-BARCODE) | 1x30"},
+  {k:"020100E03", n:"Aice Moong Bean Stick 70ml (VN) | 1x30"},
+  {k:"020100E30", n:"Aice Chocolate Crispy Stick 60g (VN-T) | 1x30"},
+  {k:"020100E33", n:"Aice Miki-Miki Stick 35ml (VN-T) | 1x60"},
+  {k:"020100E35", n:"Aice Sundae Strawberry Cup 90ml (VN-T) | 1x24"},
+  {k:"020100E38", n:"Aice Moong Bean Stick 70ml (VN-T) | 1x30"},
+  {k:"020100E40", n:"Aice Strawberry Cone 100ml (VN-T) | 1x24"},
+  {k:"020100E41", n:"Aice Strawberry Crispy Stick 90ml (VN-T) | 1x40"},
+  {k:"020100E42", n:"Aice Go Yogu Stick 70ml (VN-T) | 1x40"},
+  {k:"020100E44", n:"Aice Choco Malt Stick 49ml (VN-T) | 1x50"},
+  {k:"020100E46", n:"Aice Wafer Fish Sandwich Mung Bean 90ml (VN-T) | 1x30"},
+  {k:"020100E47", n:"Aice Wafer Fish Sandwich Vanilla 90ml (VN-T) | 1x30"},
+  {k:"020100E52", n:"Aice Crispy Balls Cookies n Cream 65ml (VN-T) | 1x30"},
+  {k:"020100E54", n:"Aice Histeria Matcha Stick 70ml (VN-T) | 1x24"},
+  {k:"020100E62", n:"halocoko HaloChoco (FIFA) | 1x40"},
+  {k:"020100E63", n:"halocoko HaloCookies (FIFA) | 1x40"},
+  {k:"020100E68", n:"Aice Crispy Balls Shine Muscat with Popping Candy 65ml (B-BARCODE) | 1x30"}
+];
+
+const hasil=document.getElementById("hasil");
+const jumlah=document.getElementById("jumlah");
+
+function render(data){
+jumlah.innerText=data.length;
+hasil.innerHTML="";
+if(data.length===0){
+hasil.innerHTML="<center>Tidak ditemukan</center>";
+return;
+}
+data.forEach(x=>{
+hasil.innerHTML+=`
+<div class='item'>
+<div class='code'>${x.k}</div>
+<div>${x.n}</div>
+</div>`
+})
+}
+render(databaseProduk);
+
+search.oninput=function(){
+let q=this.value.toLowerCase();
+render(databaseProduk.filter(x=>
+x.k.toLowerCase().includes(q)||
+x.n.toLowerCase().includes(q)
+))
+}
+
+function toggleDark(){
+document.body.classList.toggle("dark");
+}
+
+let calc=document.getElementById("calc");
+let arr=["7","8","9","/","4","5","6","*","1","2","3","-","C","0",".","+","="];
+
+arr.forEach(a=>{
+let b=document.createElement("button");
+b.innerText=a;
+b.onclick=()=>{
+if(a=="C") calc.value="";
+else if(a=="="){
+try{calc.value=Function("return "+calc.value)()}
+catch{calc.value="Error"}
+}
+else calc.value+=a;
+};
+buttons.appendChild(b);
+});
+</script>
+
+</body>
+</html>
